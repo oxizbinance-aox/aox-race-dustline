@@ -8,12 +8,12 @@ import { PALETTE } from './config.js';
 import { createSeededRandom } from './utils.js';
 import { BRIDGE, KERB_SPOTS, TRACK_HALF_WIDTH, WAYPOINTS } from './track.js';
 
-function buildScenery(seed) {
+function buildSeededDesertScenery(seed) {
   const random = createSeededRandom(seed);
   const rocks = [];
   const cacti = [];
   const tyreMarks = [];
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 70; i++) {
     rocks.push({
       x: 30 + random() * 1220,
       y: 30 + random() * 660,
@@ -21,14 +21,14 @@ function buildScenery(seed) {
       shade: random(),
     });
   }
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 28; i++) {
     cacti.push({
       x: 40 + random() * 1200,
       y: 40 + random() * 640,
       h: 16 + random() * 18,
     });
   }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 40; i++) {
     tyreMarks.push({
       x: 80 + random() * 1120,
       y: 80 + random() * 560,
@@ -37,33 +37,22 @@ function buildScenery(seed) {
     });
   }
   const tumbleweed = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 8; i++) {
     tumbleweed.push({ x: 100 + random() * 1080, y: 120 + random() * 480, vx: 12 + random() * 18, r: 7 + random() * 4 });
   }
   return { rocks, cacti, tyreMarks, tumbleweed };
 }
 
-export const SCENERY = buildScenery(20261203);
+export const SCENERY = buildSeededDesertScenery(20261203);
 
-export function updateBackground(dt) {
+export function updateCanyonScenery(dt) {
   for (const t of SCENERY.tumbleweed) {
     t.x += t.vx * dt;
     if (t.x > 1300) t.x = -20;
   }
 }
 
-function traceCentreline(ctx, view) {
-  ctx.beginPath();
-  WAYPOINTS.forEach(([x, y], i) => {
-    const sx = view.ox + x * view.scale;
-    const sy = view.oy + y * view.scale;
-    if (i === 0) ctx.moveTo(sx, sy);
-    else ctx.lineTo(sx, sy);
-  });
-  ctx.closePath();
-}
-
-export function drawBackground(ctx, view, time) {
+export function drawDesertCanyonBackground(ctx, view, time) {
   const s = view.scale;
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
@@ -156,7 +145,7 @@ export function drawBackground(ctx, view, time) {
 }
 
 // Kerbs: red/white blocks on corner entries and exits.
-export function drawKerbBlocks(ctx, view) {
+export function drawCornerKerbBlocks(ctx, view) {
   const s = view.scale;
   for (const spot of KERB_SPOTS) {
     const a = WAYPOINTS[spot.waypoint];

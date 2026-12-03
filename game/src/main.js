@@ -16,16 +16,32 @@
 // HUD flashes LAP VOID — MISSED GATE n in red. The gates, the gate dots,
 // the void flash and the photo-finish judge make the rule visible.
 //
-// SYSTEMS: checkpoint gates with ordered validation (createCheckpointGates,
-// photoFinishJudge) — boost pads on both straights (+25% for 2.5 s,
-// boostPadPickup) — AI rivals on an FSM (RACE / CHASE / DEFEND) with a
-// 5 Hz perception blackboard, curvature target speeds, a stuck guard and
-// personalities (rivalPerception, rivalDecide, aiRivalOvertake) —
-// off-track sand that caps speed and throws dust, handbrake skids, wall
-// bounces with sparks, a live minimap (minimapRenderer), a persistent
-// best lap, synthesised WebAudio engine/skid/chime/fanfare, and instant
-// restart (R). No rubber-band catch-up: a clean lap wins by seconds, a
-// sloppy lap loses by seconds.
+// SYSTEMS (12): 1. checkpoint gates with ordered validation
+// (createCheckpointGates, photoFinishJudge) — 2. boost pads on both
+// straights, +25% for 2.5 s (boostPadPickup, drawGlowingBoostPad) —
+// 3. AI rivals on an FSM (RACE / CHASE / DEFEND) with a 5 Hz perception
+// blackboard, curvature target speeds, a stuck guard and personalities
+// (rivalPerception, rivalDecide, aiRivalOvertake, updateRivalFsmCar) —
+// 4. off-track sand that caps speed and throws dust — 5. handbrake skids
+// with skid marks — 6. wall bounces with sparks
+// (collideCarWithCanyonWall, resolveCarToCarCollision) — 7. a live minimap
+// with gate dots and a TRACK MAP label (minimapRenderer) — 8. a live
+// standings strip and a NEXT GATE readout (drawStandingsStrip,
+// drawLapTimerPill) — 9. a persistent best lap — 10. synthesised WebAudio
+// engine/skid/chime/fanfare (createSynthEngineAudio, playSynthBlip) —
+// 11. a photo-finish judge with confetti (photoFinishJudge) — 12. instant
+// restart (R) and pause (P). No rubber-band catch-up: a clean lap wins by
+// seconds, a sloppy lap loses by seconds.
+//
+// TRACK — THE HOOK: a 2,581 px lap of 28 waypoints — bottom straight,
+// hairpin, kinked climb, canyon bridge over a dry riverbed, a 180-degree
+// bowl, and esses. Four gates guard the lap (hairpin exit, bridge, esses,
+// bottom straight); two boost pads sit on the straights. The headless
+// bot's verified laps are 34.55 / 28.55 / 28.55 s, best lap 28.55 s.
+//
+// NUMBERS: top speed 235 km/h (112 px/s), boost 294 km/h (140 px/s),
+// sand cap 109 km/h (52 px/s), 0-200 km/h in ~4 s, 3 laps, 4 gates,
+// 3 rivals, 6 kerb spots, 70 rocks, 28 cacti, 40 tyre marks, 8 tumbleweed.
 //
 // CONTROLS: Up/W accelerate, Down/S brake, Left/Right or A/D steer, Space
 // handbrake, R restart, P pause, M mute. Mouse clicks the title and
@@ -35,18 +51,18 @@
 
 import { GAME, PHYSICS } from './config.js';
 import { clamp, formatTime, wrapAngle } from './utils.js';
-import { bindInput, clearTransientInput, consumeClick, consumePress, createInput } from './input.js';
-import { createAudio, playBoostSweep, playFinishFanfare, playGateChime, playLapArpeggio, playVoidBuzz, setEngineSound, setMuted, unlockAudio } from './audio.js';
+import { bindKeyboardMouseInput, clearTransientInputEdges, consumeClick, consumePress, createKeyboardMouseInput } from './input.js';
+import { createSynthEngineAudio, playBoostSweep, playFinishFanfare, playGateChime, playLapArpeggio, playVoidBuzz, setEngineSound, setMuted, unlockAudio } from './audio.js';
 import { loadBestLap, saveBestLap } from './storage.js';
 import { FINISH, LAP_LENGTH, TARGET_SPEEDS, gridSlotPosition, nearestTrackPoint, trackPointAtDistance } from './track.js';
-import { createPlayerCar, resetPlayerCarForRace, updatePlayerCar } from './car.js';
-import { aiRivalOvertake, createRivalCars, resetRivalCarsForRace, updateRivalCar } from './rivals.js';
-import { collideCars } from './collision.js';
-import { createParticleSystem, drawParticles, spawnConfetti, spawnDust, spawnPopup, spawnSkid, spawnSparks, updateParticles } from './particles.js';
-import { drawBackground, updateBackground } from './background.js';
+import { createPlayerCar, resetPlayerCarForRace, updatePlayerCarPhysics } from './car.js';
+import { aiRivalOvertake, createRivalCars, resetRivalCarsForRace, updateRivalFsmCar } from './rivals.js';
+import { resolveCarToCarCollision } from './collision.js';
+import { createDustSkidParticleSystem, drawDustSkidConfettiParticles, spawnConfetti, spawnDust, spawnFloatingWorldPopup, spawnSkid, spawnSparks, updateDustSkidConfettiParticles } from './particles.js';
+import { drawDesertCanyonBackground, updateCanyonScenery } from './background.js';
 import { drawHUD } from './hud.js';
 import { drawCountdown, drawPause, drawResults, drawTitleScreen } from './screens.js';
-import { computeView, drawWorld } from './render.js';
+import { computeShotFramingView, drawDesertCircuitWorld } from './render.js';
 import { applyShot } from './shots.js';
 
 const STEP = 1 / 60;
@@ -65,15 +81,15 @@ canvas.height = shotMode ? GAME.shotHeight : GAME.height;
 // with dark bars on both sides.
 canvas.style.aspectRatio = shotMode ? '1280 / 480' : '1280 / 720';
 
-const input = createInput();
-bindInput(input, canvas);
-const audio = createAudio();
+const input = createKeyboardMouseInput();
+bindKeyboardMouseInput(input, canvas);
+const audio = createSynthEngineAudio();
 
-function gridStarts() {
+function computeGridStartSlots() {
   return [0, 1, 2, 3].map((slot) => gridSlotPosition(slot));
 }
 
-const starts = gridStarts();
+const starts = computeGridStartSlots();
 const state = {
   screen: 'title',
   time: 0,
@@ -81,7 +97,7 @@ const state = {
   raceTime: 0,
   player: createPlayerCar(starts[3]),
   rivals: createRivalCars(starts.slice(0, 3)),
-  particles: createParticleSystem(),
+  particles: createDustSkidParticleSystem(),
   flash: null,
   position: 4,
   prevOrder: [],
@@ -102,7 +118,7 @@ function setFlash(text, sub, color, seconds) {
   state.flash = { text, sub: sub || null, color: color || '#ffffff', until: state.time + (seconds || 1.6) };
 }
 
-function orderedCars() {
+function orderCarsByRaceProgress() {
   const cars = [state.player, ...state.rivals];
   return cars.slice().sort((a, b) => {
     if (a.finished && b.finished) return a.finishTime - b.finishTime;
@@ -112,8 +128,8 @@ function orderedCars() {
   });
 }
 
-function computePositions() {
-  const order = orderedCars();
+function computeLiveRacePositions() {
+  const order = orderCarsByRaceProgress();
   const changes = aiRivalOvertake(state.prevOrder, order);
   state.prevOrder = order;
   state.position = order.indexOf(state.player) + 1;
@@ -127,8 +143,8 @@ function computePositions() {
   }
 }
 
-function buildStandings() {
-  const order = orderedCars();
+function buildResultsStandings() {
+  const order = orderCarsByRaceProgress();
   state.standings = order.map((car) => ({
     kind: car.kind,
     name: car.kind === 'player' ? 'YOU' : car.name,
@@ -143,7 +159,7 @@ function handleRaceEvent(event) {
   const player = state.player;
   if (event.type === 'gate') {
     playGateChime(audio);
-    spawnPopup(state.particles, player.x, player.y - 30, `GATE ${event.gate}`, '#2fbf5a');
+    spawnFloatingWorldPopup(state.particles, player.x, player.y - 30, `GATE ${event.gate}`, '#2fbf5a');
   } else if (event.type === 'lap') {
     const lapTime = player.lapTimes[player.lapTimes.length - 1];
     if (lapTime && (!state.bestLap || lapTime < state.bestLap)) {
@@ -172,10 +188,10 @@ function handleRaceEvent(event) {
 }
 
 function startRace() {
-  const freshStarts = gridStarts();
+  const freshStarts = computeGridStartSlots();
   resetPlayerCarForRace(state.player, freshStarts[3]);
   resetRivalCarsForRace(state.rivals, freshStarts.slice(0, 3));
-  state.particles = createParticleSystem();
+  state.particles = createDustSkidParticleSystem();
   state.raceTime = 0;
   state.flash = null;
   state.countdownStep = 0;
@@ -186,13 +202,13 @@ function startRace() {
   state.resultsShown = false;
   state.resultsTimer = 0;
   state.prevOrder = [state.player, ...state.rivals];
-  computePositions();
+  computeLiveRacePositions();
   unlockAudio(audio);
 }
 
 // The autopilot: a waypoint follower that brakes for corners. Used by the
 // headless playtest (?bot=1) to prove a full 3-lap race completes.
-function botInput() {
+function botWaypointAutopilotInput() {
   const car = state.player;
   const near = nearestTrackPoint(car.x, car.y);
   const ahead = trackPointAtDistance(near.s + 60);
@@ -208,9 +224,9 @@ function botInput() {
   };
 }
 
-function update(dt) {
+function updateRaceSimulation(dt) {
   state.time += dt;
-  updateBackground(dt);
+  updateCanyonScenery(dt);
   if (state.screen === 'title') {
     // Cars idle on the grid behind the title panel.
   } else if (state.screen === 'countdown') {
@@ -227,17 +243,17 @@ function update(dt) {
     }
   } else if (state.screen === 'race' && !state.paused) {
     state.raceTime += dt;
-    const drive = botMode ? botInput() : input;
+    const drive = botMode ? botWaypointAutopilotInput() : input;
     const events = [];
-    updatePlayerCar(state.player, drive, dt, state.raceTime, events);
+    updatePlayerCarPhysics(state.player, drive, dt, state.raceTime, events);
     const cars = [state.player, ...state.rivals];
     for (const rival of state.rivals) {
-      updateRivalCar(rival, cars, dt, state.raceTime, events);
+      updateRivalFsmCar(rival, cars, dt, state.raceTime, events);
     }
     // Car-car bumps, every pair.
     for (let i = 0; i < cars.length; i++) {
       for (let j = i + 1; j < cars.length; j++) {
-        if (collideCars(cars[i], cars[j])) {
+        if (resolveCarToCarCollision(cars[i], cars[j])) {
           spawnSparks(state.particles, (cars[i].x + cars[j].x) / 2, (cars[i].y + cars[j].y) / 2, 4);
         }
       }
@@ -255,25 +271,25 @@ function update(dt) {
       spawnDust(state.particles, player.x - Math.cos(player.angle) * 24, player.y - Math.sin(player.angle) * 24, 1, '#5ff2e6');
     }
     for (const event of events) handleRaceEvent(event);
-    computePositions();
+    computeLiveRacePositions();
     setEngineSound(audio, Math.abs(player.speed) / PHYSICS.topSpeed, true);
     if (player.finished) {
       state.resultsTimer += dt;
       if (state.resultsTimer > 1.4 && !state.resultsShown) {
         state.resultsShown = true;
-        buildStandings();
+        buildResultsStandings();
         state.screen = 'results';
       }
     }
   }
-  updateParticles(state.particles, dt);
+  updateDustSkidConfettiParticles(state.particles, dt);
 }
 
-function render() {
-  const view = computeView(canvas, shotMode);
-  drawBackground(ctx, view, state.renderTime);
-  drawWorld(ctx, view, state, state.renderTime);
-  drawParticles(ctx, state.particles, view);
+function renderRaceFrame() {
+  const view = computeShotFramingView(canvas, shotMode);
+  drawDesertCanyonBackground(ctx, view, state.renderTime);
+  drawDesertCircuitWorld(ctx, view, state, state.renderTime);
+  drawDustSkidConfettiParticles(ctx, state.particles, view);
   if (state.screen === 'race' || state.screen === 'countdown') {
     drawHUD(ctx, state, shotMode);
   }
@@ -311,14 +327,14 @@ function frame(now) {
     accumulator += dt;
     let guard = 0;
     while (accumulator >= STEP && guard < 40) {
-      update(STEP);
+      updateRaceSimulation(STEP);
       accumulator -= STEP;
       guard++;
     }
     if (guard >= 40) accumulator = 0;
   }
-  render();
-  clearTransientInput(input);
+  renderRaceFrame();
+  clearTransientInputEdges(input);
   requestAnimationFrame(frame);
 }
 
@@ -327,11 +343,11 @@ if (shotName) {
   applyShot(state, shotName);
   state.countdownLights = null;
 }
-computePositions();
+computeLiveRacePositions();
 if (botMode) {
   setTimeout(() => { if (state.screen === 'title') startRace(); }, 400);
 }
 requestAnimationFrame(frame);
 
 // Headless hooks for the playtest: state, a race starter and the version.
-window.__dustline = { state, startRace, version: '1.0.0', shotName: shotName || null };
+window.__dustline = { state, startRace, version: '1.1.0', shotName: shotName || null };

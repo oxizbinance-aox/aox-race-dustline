@@ -2,7 +2,7 @@
 // follows the speed, a skid of filtered noise, and short blips for the
 // gates, the lap, the void and the finish fanfare. M mutes everything.
 
-export function createAudio() {
+export function createSynthEngineAudio() {
   return {
     ctx: null,
     master: null,
@@ -14,7 +14,7 @@ export function createAudio() {
   };
 }
 
-function ensureContext(audio) {
+function ensureWebAudioContext(audio) {
   if (audio.ctx) return true;
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -43,7 +43,7 @@ function ensureContext(audio) {
 }
 
 export function unlockAudio(audio) {
-  if (ensureContext(audio) && audio.ctx.state === 'suspended') {
+  if (ensureWebAudioContext(audio) && audio.ctx.state === 'suspended') {
     audio.ctx.resume().catch(() => {});
   }
 }
@@ -56,7 +56,7 @@ export function setEngineSound(audio, speedNorm, racing) {
   audio.engineGain.gain.setTargetAtTime(racing ? 0.05 + speedNorm * 0.06 : 0, t, 0.1);
 }
 
-function blip(audio, freq, when, dur, type, vol) {
+function playSynthBlip(audio, freq, when, dur, type, vol) {
   if (!audio.ctx || !audio.started) return;
   try {
     const osc = audio.ctx.createOscillator();
@@ -77,24 +77,24 @@ function blip(audio, freq, when, dur, type, vol) {
 
 export function playGateChime(audio) {
   unlockAudio(audio);
-  blip(audio, 660, 0, 0.12, 'sine', 0.22);
-  blip(audio, 880, 0.09, 0.18, 'sine', 0.22);
+  playSynthBlip(audio, 660, 0, 0.12, 'sine', 0.22);
+  playSynthBlip(audio, 880, 0.09, 0.18, 'sine', 0.22);
 }
 
 export function playLapArpeggio(audio) {
   unlockAudio(audio);
-  [523, 659, 784, 1047].forEach((f, i) => blip(audio, f, i * 0.09, 0.16, 'triangle', 0.2));
+  [523, 659, 784, 1047].forEach((f, i) => playSynthBlip(audio, f, i * 0.09, 0.16, 'triangle', 0.2));
 }
 
 export function playVoidBuzz(audio) {
   unlockAudio(audio);
-  blip(audio, 110, 0, 0.35, 'square', 0.16);
-  blip(audio, 98, 0.12, 0.35, 'square', 0.14);
+  playSynthBlip(audio, 110, 0, 0.35, 'square', 0.16);
+  playSynthBlip(audio, 98, 0.12, 0.35, 'square', 0.14);
 }
 
 export function playFinishFanfare(audio) {
   unlockAudio(audio);
-  [523, 659, 784, 1047, 1319].forEach((f, i) => blip(audio, f, i * 0.11, 0.3, 'triangle', 0.22));
+  [523, 659, 784, 1047, 1319].forEach((f, i) => playSynthBlip(audio, f, i * 0.11, 0.3, 'triangle', 0.22));
 }
 
 export function playBoostSweep(audio) {

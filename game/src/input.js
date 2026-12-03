@@ -10,7 +10,7 @@ const KEYMAP = {
   Space: 'handbrake',
 };
 
-export function createInput() {
+export function createKeyboardMouseInput() {
   return {
     up: false, down: false, left: false, right: false, handbrake: false,
     pressed: {}, // edge-triggered keys, consumed once per frame
@@ -18,7 +18,7 @@ export function createInput() {
   };
 }
 
-export function bindInput(input, element) {
+export function bindKeyboardMouseInput(input, element) {
   window.addEventListener('keydown', (event) => {
     const action = KEYMAP[event.code];
     if (action) {
@@ -61,7 +61,7 @@ export function consumeClick(input) {
   return false;
 }
 
-export function clearTransientInput(input) {
+export function clearTransientInputEdges(input) {
   input.pressed = {};
   input.clicked = false;
 }

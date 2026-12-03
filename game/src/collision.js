@@ -6,7 +6,7 @@ import { TRACK_HALF_WIDTH, WALL_MARGIN, nearestTrackPoint } from './track.js';
 
 // Push a car back inside the walls. Returns 'wall' when a bounce happened
 // (the caller sheds speed and throws sparks), else null.
-export function collideWithWalls(car) {
+export function collideCarWithCanyonWall(car) {
   const near = nearestTrackPoint(car.x, car.y);
   const limit = TRACK_HALF_WIDTH + WALL_MARGIN;
   if (near.dist <= limit) return null;
@@ -26,7 +26,7 @@ export function collideWithWalls(car) {
 
 // Soft car-car bump: separate the pair and trade a little speed. Returns
 // true when the two cars touched.
-export function collideCars(a, b) {
+export function resolveCarToCarCollision(a, b) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const d = Math.hypot(dx, dy);

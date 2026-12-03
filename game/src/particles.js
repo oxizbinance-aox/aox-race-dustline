@@ -3,7 +3,7 @@
 
 import { createSeededRandom } from './utils.js';
 
-export function createParticleSystem() {
+export function createDustSkidParticleSystem() {
   return {
     dust: [],
     skids: [],
@@ -64,11 +64,11 @@ export function spawnConfetti(system, x, y, count) {
   }
 }
 
-export function spawnPopup(system, x, y, text, color) {
+export function spawnFloatingWorldPopup(system, x, y, text, color) {
   system.popups.push({ x, y, text, color: color || '#ffffff', life: 1.2 });
 }
 
-export function updateParticles(system, dt) {
+export function updateDustSkidConfettiParticles(system, dt) {
   for (const p of system.dust) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
@@ -99,7 +99,7 @@ export function updateParticles(system, dt) {
   system.popups = system.popups.filter((p) => p.life > 0);
 }
 
-export function drawParticles(ctx, system, view) {
+export function drawDustSkidConfettiParticles(ctx, system, view) {
   const s = view.scale;
   ctx.save();
   // Skid marks lie flat on the asphalt, under the cars.

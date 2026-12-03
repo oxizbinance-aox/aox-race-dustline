@@ -29,7 +29,7 @@ Four numbered checkpoint gates stand around the circuit — after the hairpin, o
 
 ## The track — "The Hook"
 
-A 28-waypoint closed loop, 2,581 px a lap: a long start/finish straight along the bottom, a tight hairpin at bottom-right, a kinked climb up the right side, a top straight over a canyon bridge (the dry riverbed runs underneath it), a sweeping 180° bowl at top-left, and fast S-curves down the left side. Asphalt with a dashed centre line and white edges, red/white kerbs on the corner entries, tyre-mark decals, rocks, cacti and drifting tumbleweed on the sand. The minimap in the corner shows the same shape twice.
+A 28-waypoint closed loop, 2,581 px a lap: a long start/finish straight along the bottom, a tight hairpin at bottom-right, a kinked climb up the right side, a top straight over a canyon bridge (the dry riverbed runs underneath it), a sweeping 180° bowl at top-left, and fast S-curves down the left side. Asphalt with a dashed centre line and white edges, red/white kerbs on the corner entries, tyre-mark decals, rocks, cacti and drifting tumbleweed on the sand. The circuit is labelled on the sand — CANYON BRIDGE, BOWL, ESSES, HAIRPIN — each gate carries its name on the asphalt (`GATE 1` … `GATE 4`), each boost pad is labelled `BOOST`, and every car wears a name tag above it (`YOU`, `VEX`, `MARA`, `JUNO`). The minimap in the corner shows the same shape twice.
 
 ## The rivals
 
@@ -45,7 +45,7 @@ Two glowing teal pads sit on the straights — one on the bottom straight, one o
 
 ## HUD and sound
 
-Top-left: `LAP n/3` big, with four gate dots underneath (green as passed, amber while pending). Top-right: speed in km/h big, with a speed bar, `POS n/4` and the race timer. Top-centre: current lap time and best lap. Bottom-right: the minimap. Centre flashes call out `LAP 2`, `FINAL LAP`, `BOOST!`, `FINISH!` and the void warning. The best lap persists in `localStorage` and shows on the title screen. Sound is synthesised WebAudio only — an engine hum that follows your speed, a gate chime, a lap arpeggio, a void buzz, a finish fanfare and a boost sweep. No audio files.
+Top-left: `LAP n/3` big, with four gate dots underneath (green as passed, amber while pending). Top-right: speed in km/h big, with a speed bar, `POS n/4`, the race timer and a boost status line (`BOOST +25% • 1.5s` while a pad is active, otherwise where the pads are). Top-centre: current lap time, best lap and `NEXT GATE n` (or `ALL GATES CLEAR` at the finish). Bottom-left: a live standings strip (`1 VEX · 2 YOU · 3 MARA · 4 JUNO`). Bottom-right: the minimap, labelled `TRACK MAP`, with gate dots on the outline. Centre flashes call out `LAP 2`, `FINAL LAP`, `BOOST!`, `FINISH!` and the void warning. The best lap persists in `localStorage` and shows on the title screen. Sound is synthesised WebAudio only — an engine hum that follows your speed, a gate chime, a lap arpeggio, a void buzz, a finish fanfare and a boost sweep. No audio files.
 
 ## Screenshots
 
@@ -53,10 +53,10 @@ All four are real renders of the game's own code, staged deterministically with 
 
 | Shot | What it shows |
 |---|---|
-| `screenshots/1-cover.jpg` | Title screen: name, the one rule, the systems strip, controls, best lap — the full track and all four cars on the grid behind the panel |
-| `screenshots/2-race.jpg` | Mid-race, lap 2: the player mid-pack in the esses, a rival just ahead, the boost pad glowing ahead, `LAP 2/3`, two green gate dots, `168 km/h`, `POS 2/4` |
-| `screenshots/3-finish.jpg` | The finish: lap 3, all four gates green, the player crossing the checkered gantry in 1st, `FINISH!`, confetti, `210 km/h`, clock stopped at 1:31.68 |
-| `screenshots/4-overtake.jpg` | The hairpin overtake: the player diving inside Mara, handbrake dust, skid marks, kerbs, `P2!` |
+| `screenshots/1-cover.jpg` | Title screen: name, the one rule, the systems strip, the grid with each rival's personality, the four corners of The Hook, controls, best lap — the full track and all four cars on the grid behind the panel, each with a name tag |
+| `screenshots/2-race.jpg` | Mid-race, lap 2: the player mid-pack in the esses, a rival just ahead, the boost pad glowing ahead, `LAP 2/3`, two green gate dots, `168 km/h`, `POS 2/4`, `NEXT GATE 3`, `BOOST +25% • 1.5s`, the live standings strip, the labelled `TRACK MAP` |
+| `screenshots/3-finish.jpg` | The finish: lap 3, all four gates green, the player crossing the checkered gantry in 1st, `FINISH!`, confetti, `210 km/h`, clock stopped at 1:31.68, `ALL GATES CLEAR`, standings `1 YOU` |
+| `screenshots/4-overtake.jpg` | The hairpin overtake: the player diving inside Mara, handbrake dust, skid marks, kerbs, `P2!`, `NEXT GATE 1`, name tags on all four cars |
 
 ## Files
 
@@ -91,6 +91,7 @@ Headless Chrome (Chrome 146), zero console errors in every run:
 - A second bot run finished **P3 in 2:24.77** after a traffic incident made lap 3 take 81.62 s — races vary with traffic, as they should.
 - The void rule was verified in isolation (Node, same game code): cutting across the infield past gate 1 produced `void@27.23s missedGate1`; the next clean lap counted normally; the race still finished with 3 counted laps.
 - R restart and P pause were verified with real key events in headless Chrome: R from the results screen starts a fresh race (lap 1, race clock counting again), P pauses mid-race.
+- v1.1 density update (3 Dec, this session): bot playtest re-run — laps **34.53 / 28.57 / 28.55**, total **1:31.65**, **P1**, zero console errors. Void rule re-verified in isolation (void@27.23s missedGate1, next clean lap counted). R restart (results → countdown → race, lap 1) and P pause re-verified with real key events; the fixed restart-test's 1.5 s read overshoots the 0.36 s countdown at speed=8, so a polling re-check confirmed the sequence.
 - `main.ts` was run twice from `/tmp` (a different working directory); both runs wrote a byte-identical `dossier.json`.
 
 ## 50 claims

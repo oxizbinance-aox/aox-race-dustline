@@ -10,7 +10,7 @@ import {
   FINISH, GATES, LAP_LENGTH, TRACK_HALF_WIDTH,
   isOnAsphalt, nearestTrackPoint, trackPointAtDistance,
 } from './track.js';
-import { boostPadPickup, collideWithWalls } from './collision.js';
+import { boostPadPickup, collideCarWithCanyonWall } from './collision.js';
 import { BOOST_PADS } from './track.js';
 
 export function createPlayerCar(start) {
@@ -39,7 +39,7 @@ export function createPlayerCar(start) {
 }
 
 // Advance the continuous lap distance from the wrapped centreline distance.
-function advanceLapDistance(car, s) {
+function advanceCarLapDistance(car, s) {
   let delta = s - car.prevS;
   if (delta > LAP_LENGTH / 2) delta -= LAP_LENGTH;
   if (delta < -LAP_LENGTH / 2) delta += LAP_LENGTH;
@@ -72,7 +72,7 @@ export function photoFinishJudge(car, raceTime, events, nearDist) {
   }
 }
 
-export function updatePlayerCar(car, input, dt, raceTime, events) {
+export function updatePlayerCarPhysics(car, input, dt, raceTime, events) {
   const prevX = car.x;
   const prevY = car.y;
   const near = nearestTrackPoint(car.x, car.y);
@@ -108,7 +108,7 @@ export function updatePlayerCar(car, input, dt, raceTime, events) {
   car.y += Math.sin(car.angle) * car.speed * dt;
 
   // Walls bounce, boost pads fire, gates and the line are judged.
-  if (collideWithWalls(car) === 'wall') {
+  if (collideCarWithCanyonWall(car) === 'wall') {
     car.speed *= PHYSICS.wallBounce;
     events.push({ type: 'wall', x: car.x, y: car.y });
   }
@@ -118,7 +118,7 @@ export function updatePlayerCar(car, input, dt, raceTime, events) {
       events.push({ type: 'boost', x: pad.x, y: pad.y });
     }
   }
-  advanceLapDistance(car, near.s);
+  advanceCarLapDistance(car, near.s);
   // A gate counts only when the car drives THROUGH it on the asphalt.
   // The check is a plane crossing on the car's real position, not a
   // window on the projected lap distance: near the hairpin and the esses
@@ -147,13 +147,13 @@ export function updatePlayerCar(car, input, dt, raceTime, events) {
   if (car.offTrack && Math.abs(car.speed) < 4) car.offTrackSeconds += dt;
   else car.offTrackSeconds = 0;
   if (car.offTrackSeconds > PHYSICS.respawnSeconds) {
-    respawnPlayerCar(car);
+    respawnPlayerAtLastGate(car);
     events.push({ type: 'respawn' });
   }
   return events;
 }
 
-export function respawnPlayerCar(car) {
+export function respawnPlayerAtLastGate(car) {
   const gateIndex = Math.max(0, car.nextGate - 1);
   const gateWrapped = GATES[gateIndex].s;
   const u = (car.lap - 1) * LAP_LENGTH + ((gateWrapped - FINISH.s + LAP_LENGTH) % LAP_LENGTH) + 10;

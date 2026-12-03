@@ -9,7 +9,7 @@ import { FINISH, GATES, LAP_LENGTH, gridSlotPosition, nearestTrackPoint, trackPo
 
 export const SHOT_NAMES = ['cover', 'race', 'finish', 'overtake'];
 
-function placeOnTrack(car, s, lateral, speedKmh, lap) {
+function placeCarOnTrackAtDistance(car, s, lateral, speedKmh, lap) {
   const p = trackPointAtDistance(s);
   const nx = Math.cos(p.angle + Math.PI / 2) * lateral;
   const ny = Math.sin(p.angle + Math.PI / 2) * lateral;
@@ -27,7 +27,7 @@ function placeOnTrack(car, s, lateral, speedKmh, lap) {
   car.boostSeconds = 0;
 }
 
-function stageGrid(state) {
+function stageStartingGridCars(state) {
   state.player.lap = 1;
   state.player.nextGate = 0;
   const starts = [0, 1, 2, 3].map((slot) => gridSlotPosition(slot));
@@ -53,7 +53,7 @@ function stageGrid(state) {
   state.player.nextBoundaryU = LAP_LENGTH;
 }
 
-function seedSkidsAndDust(state, spots) {
+function seedSkidMarksAndDust(state, spots) {
   const random = createSeededRandom(20261203);
   for (const spot of spots) {
     state.particles.skids.push({
@@ -78,7 +78,7 @@ function seedSkidsAndDust(state, spots) {
 export function stageCover(state) {
   state.screen = 'title';
   state.demoHeld = true;
-  stageGrid(state);
+  stageStartingGridCars(state);
   state.bestLap = 28.55; // the bot's verified best lap: a real recorded time
   state.raceTime = 0;
   state.flash = null;
@@ -92,18 +92,19 @@ export function stageRace(state) {
   state.demoHeld = true;
   state.bestLap = 28.55; // staged: the bot's verified best lap
   const essesS = 2320; // inside the esses, left side, heading for the straight
-  placeOnTrack(state.player, essesS, 10, 168, 2);
+  placeCarOnTrackAtDistance(state.player, essesS, 10, 168, 2);
   state.player.nextGate = 2;
   state.player.lapStartTime = 34.58; // lap 1 took 34.58 s from the standing start
-  placeOnTrack(state.rivals[0], essesS + 46, -12, 162, 2); // Vex just ahead
-  placeOnTrack(state.rivals[1], essesS - 70, 14, 158, 2); // Mara closing in
-  placeOnTrack(state.rivals[2], essesS - 190, -8, 152, 2); // Juno further back
+  state.player.boostSeconds = 1.5; // staged: mid-boost off the bottom-straight pad
+  placeCarOnTrackAtDistance(state.rivals[0], essesS + 46, -12, 162, 2); // Vex just ahead
+  placeCarOnTrackAtDistance(state.rivals[1], essesS - 70, 14, 158, 2); // Mara closing in
+  placeCarOnTrackAtDistance(state.rivals[2], essesS - 190, -8, 152, 2); // Juno further back
   state.raceTime = 56.88;
   state.position = 2;
   state.flash = null;
   state.countdownLights = null;
   const p = trackPointAtDistance(essesS);
-  seedSkidsAndDust(state, [
+  seedSkidMarksAndDust(state, [
     { x: p.x - 30, y: p.y + 10, angle: p.angle },
     { x: p.x - 55, y: p.y + 16, angle: p.angle },
   ]);
@@ -115,14 +116,14 @@ export function stageFinish(state) {
   state.screen = 'race';
   state.demoHeld = true;
   state.bestLap = 28.55; // staged: the bot's verified best lap
-  placeOnTrack(state.player, FINISH.s + 4, 0, 210, 3);
+  placeCarOnTrackAtDistance(state.player, FINISH.s + 4, 0, 210, 3);
   state.player.nextGate = 4;
   state.player.finished = true;
   state.player.finishTime = 91.68;
   state.player.lapStartTime = 63.13; // laps 1+2 took 34.58 + 28.55 s
-  placeOnTrack(state.rivals[0], FINISH.s - 130, 12, 198, 3);
-  placeOnTrack(state.rivals[1], FINISH.s - 260, -10, 192, 3);
-  placeOnTrack(state.rivals[2], FINISH.s - 420, 8, 186, 3);
+  placeCarOnTrackAtDistance(state.rivals[0], FINISH.s - 130, 12, 198, 3);
+  placeCarOnTrackAtDistance(state.rivals[1], FINISH.s - 260, -10, 192, 3);
+  placeCarOnTrackAtDistance(state.rivals[2], FINISH.s - 420, 8, 186, 3);
   state.raceTime = 91.68;
   state.position = 1;
   state.flash = { text: 'FINISH!', sub: 'DUSTLINE GRAND PRIX — YOU WIN', color: '#ffffff', until: 99999 };
@@ -150,19 +151,19 @@ export function stageOvertake(state) {
   state.demoHeld = true;
   state.bestLap = 28.55; // staged: the bot's verified best lap
   const hairpinS = 800; // into the hairpin, bottom-right
-  placeOnTrack(state.player, hairpinS, -14, 96, 2);
+  placeCarOnTrackAtDistance(state.player, hairpinS, -14, 96, 2);
   state.player.nextGate = 0;
   state.player.lapStartTime = 34.58;
   state.player.handbraking = true;
-  placeOnTrack(state.rivals[1], hairpinS - 30, 16, 92, 2); // Mara outside, just passed
-  placeOnTrack(state.rivals[0], hairpinS + 150, -10, 110, 2); // Vex ahead
-  placeOnTrack(state.rivals[2], hairpinS - 130, 8, 104, 2); // Juno behind
+  placeCarOnTrackAtDistance(state.rivals[1], hairpinS - 30, 16, 92, 2); // Mara outside, just passed
+  placeCarOnTrackAtDistance(state.rivals[0], hairpinS + 150, -10, 110, 2); // Vex ahead
+  placeCarOnTrackAtDistance(state.rivals[2], hairpinS - 130, 8, 104, 2); // Juno behind
   state.raceTime = 40.12;
   state.position = 2;
   state.flash = { text: 'P2!', sub: 'OVERTAKE — INSIDE MARA AT THE HAIRPIN', color: '#ffffff', until: 99999 };
   state.countdownLights = null;
   const p = trackPointAtDistance(hairpinS);
-  seedSkidsAndDust(state, [
+  seedSkidMarksAndDust(state, [
     { x: p.x - 40, y: p.y - 18, angle: p.angle + 0.5 },
     { x: p.x - 62, y: p.y - 26, angle: p.angle + 0.9 },
     { x: p.x - 84, y: p.y - 20, angle: p.angle + 1.2 },

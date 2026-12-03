@@ -54,7 +54,14 @@ export function createCheckpointGates() {
     const aIn = Math.atan2(cur[1] - prev[1], cur[0] - prev[0]);
     const aOut = p.angle;
     const angle = Math.atan2(Math.sin(aIn) + Math.sin(aOut), Math.cos(aIn) + Math.cos(aOut));
-    return { index: i, name: GATE_NAMES[i], waypoint: wp, s, x: p.x, y: p.y, angle, color: GATE_COLORS[i] };
+    // Label side: the "GATE n" paint sits past the band, except for gate 4,
+    // where the staged finish shot parks a rival just past it — there the
+    // label sits before the band instead. Gate 4's label goes on the sand
+    // below the track, because the staged cover parks the player on the
+    // asphalt where the label would go.
+    const labelAhead = i === 3 ? -1 : 1;
+    const labelBelow = i === 3;
+    return { index: i, name: GATE_NAMES[i], waypoint: wp, s, x: p.x, y: p.y, angle, color: GATE_COLORS[i], labelAhead, labelBelow };
   });
 }
 
@@ -68,10 +75,12 @@ export const FINISH = (() => {
 })();
 
 // Two glowing boost pads, both on straights: one on the bottom straight,
-// one on the canyon bridge up top.
+// one on the canyon bridge up top. labelSide picks the side of the pad the
+// "BOOST" label sits on: below the bottom straight for PAD A, infield for
+// PAD B, so the label never collides with the HUD or the bridge label.
 export const BOOST_PADS = [
-  { x: 820, y: 500, angle: 0, name: 'PAD A' },
-  { x: 980, y: 210, angle: Math.PI, name: 'PAD B' },
+  { x: 820, y: 500, angle: 0, name: 'PAD A', labelSide: 1 },
+  { x: 980, y: 210, angle: Math.PI, name: 'PAD B', labelSide: -1 },
 ];
 
 // The dry riverbed runs north-south under the top straight; the bridge

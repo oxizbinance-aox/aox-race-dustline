@@ -10,7 +10,7 @@ import {
   BOOST_PADS, FINISH, LAP_LENGTH, TARGET_SPEEDS, TRACK_HALF_WIDTH,
   nearestTrackPoint, trackPointAtDistance,
 } from './track.js';
-import { boostPadPickup, collideWithWalls } from './collision.js';
+import { boostPadPickup, collideCarWithCanyonWall } from './collision.js';
 
 export function createRivalCars(gridStarts) {
   return RIVALS.map((def, i) => {
@@ -97,7 +97,7 @@ export function rivalDecide(rival, dt, isStraight) {
   }
 }
 
-export function updateRivalCar(rival, cars, dt, raceTime, events) {
+export function updateRivalFsmCar(rival, cars, dt, raceTime, events) {
   if (rival.reactionTimer > 0) {
     rival.reactionTimer -= dt;
     return;
@@ -153,7 +153,7 @@ export function updateRivalCar(rival, cars, dt, raceTime, events) {
 
   rival.x += Math.cos(rival.angle) * rival.speed * dt;
   rival.y += Math.sin(rival.angle) * rival.speed * dt;
-  if (collideWithWalls(rival) === 'wall') rival.speed *= PHYSICS.wallBounce;
+  if (collideCarWithCanyonWall(rival) === 'wall') rival.speed *= PHYSICS.wallBounce;
   if (rival.boostSeconds <= 0) {
     for (const pad of BOOST_PADS) {
       if (boostPadPickup(rival, pad, prevX, prevY)) {
